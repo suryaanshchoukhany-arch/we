@@ -188,6 +188,9 @@
 @media(max-width:800px){.brand-mark{width:138px;height:62px}.founders-intro{display:block;padding:42px 0 30px}.founders-intro p{margin-top:24px}.founder-grid{grid-template-columns:1fr}.founder-card{min-height:0;padding:24px}.founder-foot{padding-top:24px}}
 @media(max-width:520px){.brand-mark{width:122px;height:55px}.founders-intro h2{font-size:clamp(58px,14vw,82px)}.founder-card h3{font-size:34px}.founder-card p{font-size:14px;line-height:1.8}}
 
+
+/* Remove the unwanted left-side vertical rail from every section */
+.section:not(.hero)::before{content:none!important;display:none!important}
 </style>
 
 <style id="final-polish-overrides">
@@ -197,6 +200,9 @@ footer small{border-top:0!important;padding-top:10px!important}
 /* Quiet, tiny creator credit at the very end of the site. */
 .site-credit{display:inline-block;margin-left:14px;font-size:7px!important;letter-spacing:1.1px!important;opacity:.62;white-space:nowrap}
 @media(max-width:600px){.site-credit{display:block;margin:7px 0 0;font-size:6px!important}}
+
+/* Remove the unwanted left-side vertical rail from every section */
+.section:not(.hero)::before{content:none!important;display:none!important}
 </style>
 </head>
 <body>
@@ -301,7 +307,7 @@ footer small{border-top:0!important;padding-top:10px!important}
   <div class="wizard-step" data-step="1" hidden><label for="contactEmail">WHERE CAN WE REACH YOU?</label><input id="contactEmail" required type="email" name="email" autocomplete="email" placeholder="you@yourbrand.com"></div>
   <div class="wizard-step" data-step="2" hidden><label for="contactBrief">TELL US A LITTLE — OR A LOT.</label><input name="brand" placeholder="Brand / business (optional)"><textarea name="brief" rows="4" placeholder="An idea, a challenge, a half-formed thought... anything is a good place to start."></textarea><small class="optional-note">No polished brief needed. You can leave this blank.</small></div>
   <div class="wizard-actions"><button class="wizard-back" type="button" id="wizardBack" hidden>← BACK</button><button class="submit" id="wizardNext" type="button">CONTINUE ↗</button></div>
-  <p class="form-message" id="formMessage" aria-live="polite">Just a few easy steps. Your details stay in this browser until you prepare the enquiry.</p>
+  <p class="form-message" id="formMessage" aria-live="polite">Just a few easy steps. Your enquiry goes straight to our shared studio inbox.</p>
 </form></div></section>
   </main>
   <footer><a class="logo" href="#top">we.karve<span>®</span></a><p>STORIES THAT STAY.<br>IDEAS THAT MOVE.</p><a href="https://www.instagram.com/we.karve/" target="_blank" rel="noreferrer">INSTAGRAM ↗</a><small>© 2026 WE.KARVE. ALL STORIES RESERVED. <span class="site-credit">MADE BY SURYAANSH CHOUKHANY</span></small></footer>
@@ -316,10 +322,11 @@ document.querySelectorAll('.service-toggle').forEach(btn=>btn.addEventListener('
 const enquiryForm=document.getElementById('contactForm');
 const wizardSteps=[...enquiryForm.querySelectorAll('.wizard-step')];let wizardIndex=0;
 const stepNames=['YOUR NAME','YOUR EMAIL','YOUR STORY'];
+const SHEETS_WEB_APP_URL='https://script.google.com/macros/s/AKfycbwVFngAwarKSQUyGzUk3YCHny8tyBIJGlIaGi8hZObri28b1Xw584VaRwv7m1K8fa_-mw/exec';
 const stepLabel=document.getElementById('stepLabel'),stepPercent=document.getElementById('stepPercent'),progressFill=document.getElementById('progressFill'),progressTrack=enquiryForm.querySelector('.progress-track'),backBtn=document.getElementById('wizardBack'),nextBtn=document.getElementById('wizardNext'),formMessage=document.getElementById('formMessage');
 function showWizardStep(){wizardSteps.forEach((step,i)=>{step.hidden=i!==wizardIndex;step.classList.toggle('active',i===wizardIndex)});const pct=Math.round((wizardIndex+1)/wizardSteps.length*100);stepLabel.textContent=`0${wizardIndex+1} / 03 — ${stepNames[wizardIndex]}`;stepPercent.textContent=pct+'%';progressFill.style.width=pct+'%';progressTrack.setAttribute('aria-valuenow',wizardIndex+1);backBtn.hidden=wizardIndex===0;nextBtn.textContent=wizardIndex===2?'PREPARE ENQUIRY ↗':'CONTINUE ↗';formMessage.textContent=wizardIndex===2?'No polished brief needed. Share only what you feel ready to share.':'One small step at a time.'}
 function validateCurrentStep(){const fields=wizardSteps[wizardIndex].querySelectorAll('input[required]');for(const field of fields){if(!field.reportValidity())return false}return true}
-nextBtn.addEventListener('click',()=>{if(!validateCurrentStep())return;if(wizardIndex<wizardSteps.length-1){wizardIndex++;showWizardStep();const focus=wizardSteps[wizardIndex].querySelector('input,textarea');if(focus)focus.focus()}else{const data=new FormData(enquiryForm);const body=`Name: ${data.get('name')}\nEmail: ${data.get('email')}\nBrand: ${data.get('brand')||'Not specified'}\n\n${data.get('brief')||'No brief provided yet.'}`;const blob=new Blob([body],{type:'text/plain'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='we-karve-enquiry.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);formMessage.textContent='Your enquiry details have been downloaded. This preview does not send them automatically — please share the file with the studio.';nextBtn.textContent='PREPARED ✓';nextBtn.disabled=true;}});
+nextBtn.addEventListener('click',async()=>{if(!validateCurrentStep())return;if(wizardIndex<wizardSteps.length-1){wizardIndex++;showWizardStep();const focus=wizardSteps[wizardIndex].querySelector('input,textarea');if(focus)focus.focus();return;}const data=new FormData(enquiryForm);const payload={name:String(data.get('name')||'').trim(),email:String(data.get('email')||'').trim(),instagram:'',project:String(data.get('brand')||'').trim(),message:String(data.get('brief')||'').trim()};nextBtn.disabled=true;nextBtn.textContent='SENDING…';formMessage.textContent='Sending your enquiry to the we.karve team…';try{await fetch(SHEETS_WEB_APP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});formMessage.textContent='Thank you — your enquiry has been sent to the we.karve team. We’ll be in touch soon.';nextBtn.textContent='SENT ✓';nextBtn.disabled=true;enquiryForm.reset();}catch(error){console.error('Enquiry submission failed:',error);formMessage.textContent='Something went wrong. Please try again, or reach us on Instagram.';nextBtn.textContent='TRY AGAIN ↗';nextBtn.disabled=false;}});
 backBtn.addEventListener('click',()=>{if(wizardIndex>0){wizardIndex--;showWizardStep()}});
 enquiryForm.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();nextBtn.click()}});showWizardStep();
 
